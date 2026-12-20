@@ -42,7 +42,40 @@ def write_entry(line):
     return path
 
 
+def audit_variants():
+    """Original self-check: gate fit plus saturated-cluster avoidance."""
+    saturated = ("blanket", "custody", "cold floor", "traffic", "gym bag")
+    rows = []
+    for label, candidate in zip("ABC", (WINNER,) + LOSERS):
+        lowered = candidate.lower()
+        hits = [word for word in saturated if word in lowered]
+        rows.append(
+            {
+                "label": label,
+                "chars": len(candidate),
+                "gate_ok": MIN_CHARS <= len(candidate) <= MAX_CHARS,
+                "single_line": "\n" not in candidate,
+                "saturated_hits": hits,
+                "ends_on_twist": candidate.rstrip(".").rsplit(" ", 1)[-1],
+            }
+        )
+    winner_row = rows[0]
+    assert winner_row["gate_ok"] and winner_row["single_line"]
+    assert not winner_row["saturated_hits"], winner_row
+    return rows
+
+
 def main(argv):
+    if "--audit" in argv:
+        for row in audit_variants():
+            print(
+                row["label"],
+                row["chars"],
+                "gate_ok=" + str(row["gate_ok"]),
+                "saturated=" + ",".join(row["saturated_hits"] or ["none"]),
+                "last_word=" + row["ends_on_twist"],
+            )
+        return 0
     if "--list" in argv:
         for candidate in (WINNER,) + LOSERS:
             print(len(candidate), candidate)
